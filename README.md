@@ -430,7 +430,7 @@ Operational scripts live in `hosted-agent/scripts`: `Rollback-HostedAgent.ps1`, 
 
 ## Evaluating agent quality
 
-The `evaluation/` folder holds a versioned, labeled dataset in four tiers (smoke, regression, challenge, holdout), deterministic release gates (tool selection, required and forbidden text), and a Foundry batch evaluation script with LLM-judge evaluators pinned to an agent version. Session 2 incidents seed the regression tier. See `evaluation/README.md` for criteria, run order, and capacity guidance.
+The `evaluation/` folder holds a versioned, labeled dataset in four tiers (smoke, regression, challenge, holdout), deterministic release gates (tool selection, required and forbidden text), and a Foundry batch evaluation script with LLM-judge evaluators pinned to an agent version. Incident examples from *Dashboards, Alerts, and Runbooks* seed the regression tier. See `evaluation/README.md` for criteria, run order, and capacity guidance.
 
 ```powershell
 .\evaluation\scripts\Invoke-DeterministicEval.ps1 -ProjectEndpoint <endpoint> -AgentName foundry-hosted-integration-poc `
