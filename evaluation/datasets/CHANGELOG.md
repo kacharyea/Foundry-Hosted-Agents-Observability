@@ -19,4 +19,4 @@ v2 fails all 7 rows that need the broken REST tools on v11, keeps the 6 that sho
 
 ## v1
 
-First version: smoke (5), regression (8), challenge (7), holdout (5), built from the Session 1 demo and Session 2 incident cohorts.
+First version: smoke (5), regression (8), challenge (7), holdout (5), built from the tracing and instrumentation demo and incident examples from *Dashboards, Alerts, and Runbooks*.

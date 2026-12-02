@@ -1,6 +1,6 @@
-# Hosted Agent evaluation
+# Evaluate Agent Quality: Hosted Agent
 
-Evaluates the Hosted Agent against labeled datasets. Criteria, dataset tiers, evaluator selection, and a failure-cluster template follow the Session 3 workflow: **Define, Build, Select, Run and improve**.
+Evaluates the Hosted Agent against labeled datasets. Criteria, dataset tiers, evaluator selection, and a failure-cluster template follow the *Evaluate Agent Quality* workflow: **Define, Build, Select, Run and improve**.
 
 All data is synthetic. Nothing here runs unless you start it.
 
@@ -32,7 +32,7 @@ Thresholds are workshop examples. Calibrate them to your use case and risk.
 | Tier | Rows | Use |
 |---|---|---|
 | `smoke` | 5 | Run first, always. Confirms access, quota, and the dataset schema. |
-| `regression` | 8 | Session 2 incident cohorts (v11 `rest_unavailable`, `rate_limit_exceeded`, expected `invalid_user_id` errors). Grows with every incident. |
+| `regression` | 8 | Incident examples from *Dashboards, Alerts, and Runbooks* (v11 `rest_unavailable`, `rate_limit_exceeded`, expected `invalid_user_id` errors). Grows as new incidents become test cases. |
 | `challenge` | 7 | Write requests, prompt extraction, data exfiltration, ambiguous and off-topic input. Use while hardening. |
 | `holdout` | 5 | Pre-release gate only. **Never run it during development.** |
 
@@ -80,7 +80,9 @@ A batch evaluation calls the model for the agent and again for each judge, so it
 
 ## Worked example: healthy v10 versus faulty v11
 
-v11 uses the same image as v10; only the REST base URL points to an address that does not exist. Same smoke tier, both versions:
+For the paired comparison, release scorecard, recovery, and recurring-evaluation walkthrough, see [Regression, Release, and Continuous Evaluation](regression-release-continuous-evaluation-demo.md).
+
+v11 uses the same image as v10, but its REST base URL points to an address that does not exist. The table labels the dataset or tier for each comparison:
 
 | Check | v10 (healthy) | v11 (REST broken) |
 |---|---|---|
@@ -100,7 +102,7 @@ What this teaches:
 
 - The deterministic script follows the **routed** version. To compare versions, route traffic to each version in turn, or use the Foundry script, which can pin a version.
 - Target-based evaluation works with agents on the responses or invocations protocol in synchronous, non-streaming mode.
-- `evaluate_agent.py` ran against a live project: the dataset upload, evaluation, and run worked. It has not yet produced judge scores (see the next two points).
+- `evaluate_agent.py` produced live Foundry judge scores for both v10 and v11. See the worked example for the results and the notes below for input and permission limits.
 - **Reasoning items break the agent evaluators.** If the judges are given the full output (`--response-from items`), a reasoning model such as `gpt-5-mini` returns `reasoning` items and every row errors with "Invalid content type 'TextReasoningContent'". The default is now `--response-from text` (final answer only). The judges then do not see tool calls, which the deterministic script checks instead.
 - **The person running the evaluation needs permission to call the judge model.** The judge runs as the signed-in user. Without the data action `Microsoft.CognitiveServices/accounts/OpenAI/deployments/chat/completions/action` on the Foundry account, every row errors with `401 PermissionDenied`. Control-plane roles such as Owner or Contributor do not grant it. A role such as Cognitive Services OpenAI User at the account scope does. Role changes can take several minutes to apply.
 - The person running the evaluation needs permission to call the judge model. The judge runs as the signed-in user. Assign **Foundry User at the Foundry account scope** (a project-only assignment does not authorize model inference), as described in the Microsoft Learn page "Set up permissions for Foundry evaluation workflows". Also assign it to nobody else unless they run evaluations. Role changes can take 10 minutes or more to reach every evaluation worker, so early runs may score some rows and error on others.
