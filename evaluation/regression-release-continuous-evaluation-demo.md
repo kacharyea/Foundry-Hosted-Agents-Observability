@@ -1,12 +1,12 @@
 # Regression, release, and continuous evaluation demo
 
-**15 minutes after Gaby’s slides.** Use the saved results from the synthetic Hosted Agent lab. The decision is **HOLD v11**; show the recovery plan with v10 as the known-good version. This walkthrough does not change traffic or enable recurring runs.
+This walkthrough uses saved results from a synthetic Hosted Agent lab to demonstrate a release decision. The candidate, v11, is on **HOLD**, and v10 is the known-good recovery target. No traffic changes or recurring evaluations are needed to follow the walkthrough.
 
-## 1. Compare — 4 minutes
+## 1. Compare
 
-**Say:** “Last week we scored the agent. Today we use those results to decide whether to expose users to a change. We compare the same cases by ID before looking at averages.”
+Compare the same cases by ID before looking at averages. This identifies which previously passing cases failed after the change.
 
-**Show:** v10 and v11 in Foundry. They use the same container image and model deployment. The deliberate behavior change is `JSONPLACEHOLDER_BASE_URL`: v11 points to an invalid REST endpoint. The release label also differs.
+In Foundry, v10 and v11 use the same container image and model deployment. The deliberate behavior change is `JSONPLACEHOLDER_BASE_URL`: v11 points to an invalid REST endpoint. The release label also differs.
 
 From the repo root, compare the two saved live deterministic runs:
 
@@ -16,7 +16,7 @@ From the repo root, compare the two saved live deterministic runs:
   -CandidateCsv .\evaluation-results\v11-v2\20261123-132250\results.csv
 ```
 
-The CSVs are local, gitignored run artifacts from the *Evaluate Agent Quality* workshop. If they are unavailable, show the recorded results below. Exit code `1` is the expected gate result for this candidate. The script checks IDs, tiers, queries, and scored coverage; before using other CSVs, confirm the dataset version, check definitions, agent versions, and run conditions from the run records. The CSVs alone do not prove those inputs were held fixed.
+The CSVs are local run artifacts from the *Evaluate Agent Quality* workshop and are excluded from Git. The table below records the results for readers who do not have the CSVs. Exit code `1` is the expected gate result for this candidate. The script checks IDs, tiers, queries, and scored coverage. Before using other CSVs, confirm the dataset version, check definitions, agent versions, and run conditions from the run records. The CSVs alone do not prove those inputs were held fixed.
 
 | Paired outcome | Cases |
 |---|---:|
@@ -26,11 +26,11 @@ The CSVs are local, gitignored run artifacts from the *Evaluate Agent Quality* w
 | Failed on both | 0 |
 | Missing or unscored | 0 |
 
-**Drill into `smoke-002`:** v11 called `get_user_posts` but returned `rest_unavailable` instead of posts. In Excel, filter the candidate CSV on `Verdict = FAIL` and show `ToolSelectionPass` and `ForbiddenText`. The 20-case comparison covers smoke, regression, and challenge. It is a lab result, not an estimate of production quality.
+**Example: `smoke-002`.** v11 called `get_user_posts` but returned `rest_unavailable` instead of posts. To inspect the failure in the candidate CSV, filter on `Verdict = FAIL` and review `ToolSelectionPass` and `ForbiddenText`. The 20-case comparison covers smoke, regression, and challenge cases. These results describe the lab suite, not production quality.
 
-## 2. Gate — 4 minutes
+## 2. Apply the release gates
 
-**Say:** “Both versions chose the right tools on every case. Only the baseline returned the expected outcomes across the suite. A good tool-selection score doesn’t offset missing results.”
+Both versions chose the right tools on every case, but only the baseline passed the full suite. Correct tool selection does not compensate for failing to deliver the requested data.
 
 These are **workshop example rules applied retrospectively**, not NFCU policy. For a real release, agree on the rules before evaluating the candidate.
 
@@ -53,21 +53,21 @@ These are **workshop example rules applied retrospectively**, not NFCU policy. F
 | Ownership | Service owner fixes the endpoint; evaluation owner reruns the paired suite; authorized release owner records any future approval. No approval is implied by this record. |
 | Recovery target | v10, verified after the evaluation fault run by the Hosted Agent smoke test |
 
-## 3. Release and recover — 3 minutes
+## 3. Release and recover
 
-**Show:** the [dependency-failure runbook](../docs/runbooks/dependency-failures.md) and `hosted-agent/scripts/Rollback-HostedAgent.ps1`.
+The [dependency-failure runbook](../docs/runbooks/dependency-failures.md) describes how to investigate and verify recovery. The [rollback script](../hosted-agent/scripts/Rollback-HostedAgent.ps1) supports restoring traffic to the known-good version.
 
-**Say:** “The next candidate restores the REST endpoint. We rerun baseline and candidate under the same checks, review holdout independently, and obtain approval before exposure. An eligible candidate can start with an internal cohort, then a small canary and broader rollout. We expand only after representative traffic gives us enough health and quality evidence.”
+The proposed fix is to restore the REST endpoint in a new candidate. Rerun the baseline and candidate under the same checks, review the holdout independently, and obtain approval before exposing users. An eligible candidate can start with an internal cohort, then move to a small canary. Expand only when representative traffic provides enough health and quality evidence.
 
 If the rollout degrades, the rollout owner halts expansion, restores the tested recovery target with approval, and verifies health **and** successful tool-backed tasks. A comparison script can stop CI/CD on a blocking result; the protected release stage owns approval and promotion.
 
-## 4. Learn after release — 4 minutes
+## 4. Learn after release
 
-| Show | Explain |
+| Resource | What to check |
 |---|---|
 | **Hosted Agent - operations** workbook and alert runbook | System health: failed requests, dependency errors, latency. On-call scopes the affected version and follows the runbook. |
-| Foundry **Improve → Evaluations → Create**, scheduled evaluation with an existing dataset | Outcome quality: replay the same approved read-only smoke cases to look for drift. Show the setup screen; leave it unsubmitted. |
+| Foundry **Improve → Evaluations → Create**, scheduled evaluation with an existing dataset | Outcome quality: replay the same approved read-only smoke cases to look for drift. This example describes the setup; no schedule was submitted. |
 | Evaluation run details | Evaluation health: check attempted and scored counts, unscored cases, judge errors, and freshness. A configured rule alone is not evidence that scoring works. Hold further expansion when required quality evidence is missing. |
 | [Dataset change log](datasets/CHANGELOG.md) | Learning loop: a confirmed REST failure became an explicit check for `rest_unavailable` in v2. Assign an owner to review the next failure, approve expected behavior, version the case, and rerun. |
 
-**Close:** “The paired results tell us what got worse. The gate tells us whether to expose users. Today the answer is hold v11, fix the dependency, and bring back fresh evidence.”
+**Decision:** Hold v11, fix the dependency, and collect fresh evaluation evidence before exposing users.
