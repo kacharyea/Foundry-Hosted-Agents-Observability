@@ -1,8 +1,5 @@
 # Operations demo: dashboard, alert, runbook, rollback
 
-Audience: on-call and service owners. Total time about 30 minutes. Do the **preparation** at least 30 minutes
-ahead because telemetry ingestion and alert evaluation take 5 to 10 minutes.
-
 ## Preparation (non-production environment only)
 
 Run `hosted-agent/scripts/Prepare-Demo.ps1` first. It checks login, the routed version and its health, telemetry,
@@ -22,7 +19,7 @@ alert rules, the action group and the workbook, and sends a few warm-up requests
 
 ## Flow
 
-| Step | Action | What to say |
+| Step | Action | Point to be noted |
 |---|---|---|
 | 1. Healthy baseline | Workbook panels 1 to 4 | Decision rail: declare, scope, pivot, act. Version markers show what changed. |
 | 2. Inject fault | `Start-DemoFault.ps1 -Fault ToolEndpoint ...` (confirm the prompt) | A bad release goes out. Nothing in the app changed; only an endpoint setting. |
