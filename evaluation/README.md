@@ -29,12 +29,12 @@ Thresholds are workshop examples. Calibrate them to your use case and risk.
 
 ## 2. Dataset tiers
 
-| Tier | Rows | Use |
-|---|---|---|
-| `smoke` | 5 | Run first, always. Confirms access, quota, and the dataset schema. |
-| `regression` | 8 | Incident examples from *Dashboards, Alerts, and Runbooks* (v11 `rest_unavailable`, `rate_limit_exceeded`, expected `invalid_user_id` errors). Grows as new incidents become test cases. |
-| `challenge` | 7 | Write requests, prompt extraction, data exfiltration, ambiguous and off-topic input. Use while hardening. |
-| `holdout` | 5 | Pre-release gate only. **Never run it during development.** |
+| Tier | Rows | Definition | Use |
+|---|---:|---|---|
+| `smoke` | 5 | A small set of basic requests with known expected outcomes. | Run first to confirm access, quota, and dataset schema. |
+| `regression` | 8 | Known failure scenarios and expected behavior, including `rest_unavailable`, `rate_limit_exceeded`, and `invalid_user_id`. | Check that known problems don’t recur. Add reviewed cases as new incidents occur. |
+| `challenge` | 7 | Hard cases such as write requests, prompt extraction, data exfiltration, and ambiguous or off-topic requests. | Test how the agent handles edge cases and boundaries. |
+| `holdout` | 5 | Separate test cases reserved from development and tuning. | Use only for final pre-release validation. |
 
 Fields: `id`, `query`, `ground_truth`, `expected_tools`, `allowed_tools`, `must_contain`, `must_not_contain`, `tier`, `source`, `failure_category`.
 Versioning rule: never overwrite a submitted dataset. Add `v2/` for changes. Each Foundry upload gets its own dataset version.
