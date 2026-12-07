@@ -207,7 +207,7 @@ var intro = '''
 
 Decision rail: **1 Declare?** impact plus failure or latency breach. **2 Scope?** service, version, time range. **3 Pivot?** OperationId or conversation ID (panel 10). **4 Act?** owner, runbook, and the rollback script.
 
-Design test: if a tile changes, the next decision should be obvious. Platform `invoke_agent` spans are the availability source of truth because they also capture failures where the container never started. Expected controlled tool errors and benign Foundry or MCP probe rows are excluded from failure views. Task success is a platform-outcome proxy; it is not an evaluation score (evaluators arrive in Session 3). Content capture is on for synthetic data only.
+Design test: if a tile changes, the next decision should be obvious. Platform `invoke_agent` spans are the availability source of truth because they also capture failures where the container never started. Expected controlled tool errors and benign Foundry or MCP probe rows are excluded from failure views. Task success is a platform-outcome proxy; use quality evaluations to measure whether the user received the expected result. Content capture is on for synthetic data only.
 '''
 
 var parameterItem = {

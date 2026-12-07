@@ -1,23 +1,24 @@
-# Microsoft Foundry Hosted Agent — .NET POC
+# Observability for Microsoft Foundry Hosted Agents
 
-A reusable C#/.NET 10 reference implementation for a Microsoft Foundry Hosted Agent built with
-Microsoft Agent Framework. It demonstrates:
+A C#/.NET 10 reference implementation for operating and evaluating a Microsoft Foundry Hosted Agent built with Microsoft Agent Framework. The agent uses read-only JSONPlaceholder REST tools and Microsoft Learn MCP so you can follow a request from the user’s question to the model, tools, and external dependencies using public data.
 
-- Responses 2.0 container hosting in Microsoft Foundry.
-- Three read-only REST tools backed by JSONPlaceholder.
-- Microsoft Learn MCP discovery and `microsoft_docs_search`.
-- Entra ID authentication and managed identity.
-- Native Foundry OpenTelemetry plus custom tool spans.
-- Workspace-based Application Insights and Log Analytics.
-- Azure Bicep for support resources, Foundry connections, and workload RBAC.
-- Separate Azure DevOps pipelines for infrastructure and application delivery.
+## Start here
+
+| Goal | Where to start |
+|---|---|
+| Deploy or run the sample | [Choose a deployment method](#choose-a-deployment-method) |
+| Investigate one request | [Logging and tracing](#11-inspect-logs-and-traces) and the [KQL walkthrough](docs/observability-demo.md) |
+| Monitor health and respond to failures | [Dashboards, alerts, and runbooks](#operations-monitoring-dashboard-alerts-runbooks) and the [operations walkthrough](docs/ops-demo.md) |
+| Measure agent quality | [Evaluation guide](evaluation/README.md): code-based checks, Foundry judges, and human review |
+| Decide whether to promote a candidate | [Regression, release, and continuous evaluation](evaluation/regression-release-continuous-evaluation-demo.md) |
+
+The examples follow one operational loop: **trace a request → investigate an alert → turn a confirmed failure into an evaluation case → compare a release candidate → monitor quality after rollout**. A request can complete and the agent can choose the right tool while the user's task still fails.
 
 ## Security and portability
 
-This repository contains **no password, client secret, access token, certificate, or Application
-Insights connection string**. Azure resource names and endpoints are examples only. Authentication
-uses Azure CLI/DefaultAzureCredential locally, managed identity in Foundry, and a federated Azure
-DevOps service connection in pipelines.
+Configuration examples use placeholders for environment-specific values. Authentication uses Azure
+CLI/DefaultAzureCredential locally, managed identity in Foundry, and a federated Azure DevOps service
+connection in pipelines. Keep real deployment parameters, evidence packs, and evaluation results out of Git.
 
 Never commit `.env`, `.azure`, `bin`, `obj`, Visual Studio user state, credentials, or downloaded
 certificates. Review `git status` and run your organization's secret scanner before publishing.
@@ -106,14 +107,14 @@ image → Hosted Agent version → smoke test**. Complete the Prerequisites firs
 2. Create your parameter file (see step 3 below):
 
    ```powershell
-   Copy-Item .\infrastructure\environments\example.bicepparam .\infrastructure\environments\dev.bicepparam
+   Copy-Item .\infrastructure\environments\example.bicepparam .\infrastructure\environments\dev.local.bicepparam
    ```
 
 3. Preview the infrastructure changes. Nothing is created in this mode:
 
    ```powershell
    .\deploy\Deploy-Solution.ps1 `
-     -ParameterFile .\infrastructure\environments\dev.bicepparam `
+     -ParameterFile .\infrastructure\environments\dev.local.bicepparam `
      -ResourceGroup <resource-group> `
      -ModelDeployment <model-deployment-name> `
      -WhatIfOnly
@@ -123,7 +124,7 @@ image → Hosted Agent version → smoke test**. Complete the Prerequisites firs
 
    ```powershell
    .\deploy\Deploy-Solution.ps1 `
-     -ParameterFile .\infrastructure\environments\dev.bicepparam `
+     -ParameterFile .\infrastructure\environments\dev.local.bicepparam `
      -ResourceGroup <resource-group> `
      -ModelDeployment <model-deployment-name>
    ```
@@ -198,10 +199,10 @@ Copy the example:
 ```powershell
 Copy-Item `
   .\infrastructure\environments\example.bicepparam `
-  .\infrastructure\environments\dev.bicepparam
+  .\infrastructure\environments\dev.local.bicepparam
 ```
 
-Edit `dev.bicepparam` with your existing Foundry names and globally unique ACR name:
+Edit `dev.local.bicepparam` with your existing Foundry names and globally unique ACR name:
 
 ```bicep
 param location = 'eastus2'
@@ -230,7 +231,7 @@ Always review what-if before deployment:
 
 ```powershell
 $resourceGroup = '<resource-group>'
-$parameters = '.\infrastructure\environments\dev.bicepparam'
+$parameters = '.\infrastructure\environments\dev.local.bicepparam'
 
 az bicep build --file .\infrastructure\main.bicep
 
@@ -334,7 +335,16 @@ dotnet run --project .\hosted-agent\src\ConsoleAppClient -- `
 The caller needs **Foundry Agent Consumer** at project scope, or another approved role that includes
 managed-agent invocation.
 
-## 11. Verify telemetry
+## 11. Inspect logs and traces
+
+| Signal | Where to look | What it tells you |
+|---|---|---|
+| Host logs | Hosted Agent container logs; local console during development | Startup, configuration, and runtime diagnostics. Log levels are defined in [`appsettings.json`](hosted-agent/src/FoundryHostedAgent/appsettings.json). |
+| Distributed traces | Foundry **Traces**, Application Insights, or Log Analytics `AppRequests` and `AppDependencies` | An invocation’s model calls, tools, outbound dependencies, durations, and errors. |
+| Correlated logs and exceptions | Log Analytics `AppTraces` and `AppExceptions`, where exported | Diagnostic messages and exceptions associated with an operation. |
+
+The sample explicitly configures a **trace exporter for custom tool spans**. It does not configure a
+separate `ILogger` exporter to Application Insights, so don't assume every console log appears in `AppTraces`.
 
 Generate demo traces:
 
@@ -355,6 +365,16 @@ Query the linked workspace:
 
 Native spans include `invoke_agent`, `chat`, and `execute_tool`. Custom spans use names such as
 `tool.get_user_details` and the service role `foundry-hosted-integration-poc-tools`.
+To inspect one request in the linked workspace’s **Logs** blade, copy its trace ID from Foundry and use it as `OperationId`:
+
+```kusto
+union isfuzzy=true AppRequests, AppDependencies, AppTraces, AppExceptions
+| where OperationId == "<trace-id>"
+| project TimeGenerated, Type, Name, Message, Success, DurationMs, AppRoleName
+| order by TimeGenerated asc
+```
+
+See the [tracing walkthrough](docs/observability-demo.md) for examples of a healthy tool call, an expected validation error, and benign dependency probes.
 
 ## Azure DevOps pipelines
 
@@ -401,9 +421,7 @@ DevOps environment approvals/checks for production and infrastructure in additio
 
 ## Operations monitoring: dashboard, alerts, runbooks
 
-`infrastructure/monitoring.bicep` is a separate, optional deployment that adds an operations workbook, five
-alert rules (plus an opt-in no-traffic rule), an action group, and optional maintenance suppression. It only
-references your existing Log Analytics workspace and Application Insights component.
+[`infrastructure/monitoring.bicep`](infrastructure/monitoring.bicep) is a separate, optional deployment that references your existing Log Analytics workspace and Application Insights component. The workbook shows invocation health, latency and rollout markers by version, tool and dependency failures, token usage, and a trace pivot by `OperationId`. The deployment adds five alert rules, an opt-in no-traffic rule, an action group when email recipients are configured, and optional maintenance suppression.
 
 | Alert | Class | Severity |
 |---|---|---|
@@ -417,12 +435,14 @@ gitignored `*.local.bicepparam`. Start from `infrastructure/environments/monitor
 
 ```powershell
 $env:ALERT_EMAIL = 'oncall@example.com'
-.\deploy\Deploy-Solution.ps1 -ParameterFile .\infrastructure\environments\dev.bicepparam `
-  -MonitoringParameterFile .\infrastructure\environments\monitoring.example.bicepparam `
-  -ResourceGroup rg-agent-dev -ModelDeployment gpt-5-mini -WhatIfOnly
+az deployment group what-if --resource-group <resource-group> `
+  --parameters .\infrastructure\environments\monitoring.local.bicepparam
+az deployment group create --resource-group <resource-group> `
+  --name hosted-agent-monitoring `
+  --parameters .\infrastructure\environments\monitoring.local.bicepparam
 ```
 
-In the pipeline, set `MONITORING_PARAMETER_FILE` (and a secret `ALERT_EMAIL`) to enable the monitoring steps.
+Copy `monitoring.example.bicepparam` to `monitoring.local.bicepparam` and set the workspace, Application Insights, agent name, owners, and published runbook URL before running these commands. You can also pass the file using `Deploy-Solution.ps1 -MonitoringParameterFile`. In Azure DevOps, set `MONITORING_PARAMETER_FILE` to a parameter file available to the pipeline and supply `ALERT_EMAIL` as a secret variable.
 
 **Prompt agents:** set `promptAgentName` to also deploy a Prompt Agent workbook and three alert rules. A prompt agent has no container, so its spans (`invoke_agent`, `chat`, `execute_tool`) arrive in `AppDependencies` under the role `responsesapi`, not in `AppRequests`.
 Operational scripts live in `hosted-agent/scripts`: `Rollback-HostedAgent.ps1`, `Collect-EvidencePack.ps1`, and
@@ -430,14 +450,26 @@ Operational scripts live in `hosted-agent/scripts`: `Rollback-HostedAgent.ps1`, 
 
 ## Evaluating agent quality
 
-The `evaluation/` folder holds a versioned, labeled dataset in four tiers (smoke, regression, challenge, holdout), deterministic release gates (tool selection, required and forbidden text), and a Foundry batch evaluation script with LLM-judge evaluators pinned to an agent version. Incident examples from *Dashboards, Alerts, and Runbooks* seed the regression tier. See `evaluation/README.md` for criteria, run order, and capacity guidance.
+The [evaluation guide](evaluation/README.md) defines measurable criteria and four dataset tiers: **smoke**, **regression**, **challenge**, and **holdout**. Confirmed failures seed regression cases. Use three complementary methods:
+
+| Method | What it checks |
+|---|---|
+| Code-based checks | Expected tool selection, required text, and forbidden strings in the answer. |
+| Foundry AI judges | Intent Resolution and Task Adherence. The script can target a specific agent version. The default mapping supplies answer text, so the judges may lack tool-call evidence. |
+| Human review | Inspect the answer, trace, and judge rationale when scores disagree or evidence is incomplete. |
 
 ```powershell
 .\evaluation\scripts\Invoke-DeterministicEval.ps1 -ProjectEndpoint <endpoint> -AgentName foundry-hosted-integration-poc `
   -DatasetPath .\evaluation\datasets\v2\smoke.jsonl
 ```
 
-Evaluation requests are normal agent traffic, so they appear in the operations workbook and can trigger alerts. Run them in a non-production environment or tell the on-call team first.
+Evaluation requests appear in the operations workbook and can trigger alerts. The deterministic runner targets the routed version, so use an isolated test endpoint when evaluating a candidate before promotion.
+
+### Release decisions and ongoing evaluation
+
+[`Compare-ReleaseResults.ps1`](evaluation/scripts/Compare-ReleaseResults.ps1) matches saved baseline and candidate results by case ID and returns a nonzero exit code when its example release gates block promotion. In the [worked example](evaluation/regression-release-continuous-evaluation-demo.md), both versions selected the correct tools on all 20 cases, but a broken REST endpoint caused 10 new failures. The gate held the candidate.
+
+The comparison runs locally; it is **not wired into the included Azure DevOps pipelines**. To use it as a pre-release gate, evaluate comparable versions in a test environment, preserve the results, and run the comparison before approval and traffic switching. After release, replay a small approved read-only dataset on a schedule and review sampled traces for failures the fixed dataset missed. The walkthrough describes the Foundry schedule setup; it does not deploy a recurring rule.
 
 ## Sharing a resource group with other workloads
 

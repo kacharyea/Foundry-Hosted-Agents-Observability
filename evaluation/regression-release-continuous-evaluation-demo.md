@@ -16,7 +16,7 @@ From the repo root, compare the two saved live deterministic runs:
   -CandidateCsv .\evaluation-results\v11-v2\20261123-132250\results.csv
 ```
 
-The CSVs are local run artifacts from the *Evaluate Agent Quality* workshop and are excluded from Git. The table below records the results for readers who do not have the CSVs. Exit code `1` is the expected gate result for this candidate. The script checks IDs, tiers, queries, and scored coverage. Before using other CSVs, confirm the dataset version, check definitions, agent versions, and run conditions from the run records. The CSVs alone do not prove those inputs were held fixed.
+The CSVs are local evaluation artifacts and are excluded from Git. The table below records the results for readers who do not have the CSVs. Exit code `1` is the expected gate result for this candidate. The script checks IDs, tiers, queries, and scored coverage. Before using other CSVs, confirm the dataset version, check definitions, agent versions, and run conditions from the run records. The CSVs alone do not prove those inputs were held fixed.
 
 | Paired outcome | Cases |
 |---|---:|
@@ -32,9 +32,9 @@ The CSVs are local run artifacts from the *Evaluate Agent Quality* workshop and 
 
 Both versions chose the right tools on every case, but only the baseline passed the full suite. Correct tool selection does not compensate for failing to deliver the requested data.
 
-These are **workshop example rules applied retrospectively**, not NFCU policy. For a real release, agree on the rules before evaluating the candidate.
+These are **illustrative release rules applied retrospectively**. For a real release, agree on the rules before evaluating the candidate.
 
-| Gate | Workshop example rule | v10 | v11 | Candidate result |
+| Gate | Example release rule | v10 | v11 | Candidate result |
 |---|---|---:|---:|---|
 | Required evidence | Score all 20 required cases on both versions | 20/20 | 20/20 | PASS |
 | Tool selection | 100% on required cases | 100% | 100% | PASS |
