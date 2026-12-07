@@ -84,7 +84,7 @@ AppRequests
 | where Requests == 0
 ''', '__AGENT__', agentName)
 
-// severityClass follows the workshop alert strategy: Page, CreateWork, or Visualize.
+// Severity classes distinguish paging from follow-up work and dashboard signals.
 var alerts = [
   {
     name: 'hosted-agent-failed-invocations'

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Compares saved deterministic results using the Regression, Release, and Continuous Evaluation workshop gates.
+Compares saved deterministic results using the sample release gates.
 .DESCRIPTION
 Reports matched outcomes and evidence coverage against the selected dataset files.
 Exit 0 means the comparison gates passed and the candidate is ready for further review.

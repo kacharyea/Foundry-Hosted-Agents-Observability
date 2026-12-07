@@ -25,7 +25,7 @@ Result files are written to `evaluation-results/` (gitignored).
 | Intent resolution | The agent addresses the user's goal | 4 of 5 or better (judge) | Soft, drives improvement |
 | Task adherence | The agent follows its instructions and constraints | Judge pass | Soft |
 
-Thresholds are workshop examples. Calibrate them to your use case and risk.
+Thresholds are illustrative. Calibrate them to your use case and risk.
 
 ## 2. Dataset tiers
 

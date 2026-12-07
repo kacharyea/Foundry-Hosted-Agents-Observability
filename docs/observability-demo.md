@@ -1,4 +1,4 @@
-# Observability demo
+# Inspect Hosted Agent logs and traces
 
 This POC uses the existing resources in `<resource-group>`:
 
@@ -8,10 +8,10 @@ Log Analytics:        <log-analytics-workspace>
 Hosted Agent:         foundry-hosted-integration-poc
 ```
 
-Agent Framework and the Foundry Responses host emit OpenTelemetry spans automatically. Active
-version 10 also exports the POC's custom `FoundryHostedAgent.Tools` spans through an isolated tracer
-provider and enables `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true` for synthetic demo data.
-Disable that setting before using real or sensitive content.
+Agent Framework and the Foundry Responses host emit OpenTelemetry spans. The sample exports custom
+`FoundryHostedAgent.Tools` spans through an isolated tracer provider when
+`APPLICATIONINSIGHTS_CONNECTION_STRING` is available. The deployment enables message-content capture
+for synthetic data; disable it before using sensitive content.
 
 ## Generate a successful multi-tool trace
 
@@ -54,8 +54,8 @@ execute and return a controlled business/security failure even when the HTTP req
 2. Select the most recent trace and expand `invoke_agent`, model, and `execute_tool` spans.
 3. Compare span duration to find model versus tool latency.
 4. Open **Monitor** or the linked Application Insights resource.
-5. In Azure Portal, open `<log-analytics-workspace>` > **Logs** (or open Logs from
-   `<application-insights-name>`). Use the workspace-table KQL below and paste the printed trace ID.
+5. In Azure Portal, open `<log-analytics-workspace>` > **Logs**. The KQL below uses workspace table
+   names. Paste the trace ID into the query that filters on `OperationId`.
 6. Point out the shared `OperationId`: it correlates the platform request, container request, model
    calls, Agent Framework `execute_tool`, custom `tool.*`, and outbound HTTP spans.
 
@@ -64,7 +64,9 @@ execute and return a controlled business/security failure even when the HTTP req
 ```kusto
 AppRequests
 | where TimeGenerated > ago(1h)
-| where AppVersion == "10" or Name == "invoke_agent"
+| where (AppRoleName == "agentsv2" and Name == "invoke_agent"
+    and tostring(Properties["gen_ai.agent.name"]) == "<agent-name>")
+    or AppRoleName == "<agent-name>"
 | project TimeGenerated, Name, ResultCode, Success, DurationMs, OperationId, AppRoleName, AppVersion
 | order by TimeGenerated desc
 ```
@@ -83,7 +85,7 @@ AppDependencies
 ```
 
 ```kusto
-union AppRequests, AppDependencies, AppTraces, AppExceptions
+union isfuzzy=true AppRequests, AppDependencies, AppTraces, AppExceptions
 | where OperationId == "<trace-id-without-hyphens>"
 | order by TimeGenerated asc
 ```
@@ -99,8 +101,8 @@ union AppRequests, AppDependencies
 | order by TimeGenerated desc
 ```
 
-Use the `App*` workspace tables for this environment. The earlier CLI checks against classic
-`requests`/`dependencies` aliases appeared empty even while the workspace tables were ingesting.
+Use the `App*` table names in the workspace Logs blade. Application Insights resource-scoped Logs
+can expose different table and column names.
 
 ## Troubleshooting prompts
 
@@ -126,25 +128,25 @@ Never put access tokens, secrets, customer data, or sensitive tool output into s
 ## Run the prepared demo
 
 ```powershell
-.\hosted-agent\scripts\Run-ObservabilityDemo.ps1
-.\hosted-agent\scripts\Query-Observability.ps1
+.\hosted-agent\scripts\Run-ObservabilityDemo.ps1 -AgentEndpoint '<agent-responses-url>'
+.\hosted-agent\scripts\Query-Observability.ps1 -ResourceGroup '<resource-group>' -WorkspaceName '<workspace-name>'
 ```
 
 To inspect one trace only:
 
 ```powershell
-.\hosted-agent\scripts\Query-Observability.ps1 -TraceId '<32-character-trace-id>'
+.\hosted-agent\scripts\Query-Observability.ps1 -ResourceGroup '<resource-group>' `
+  -WorkspaceName '<workspace-name>' -TraceId '<32-character-trace-id>'
 ```
 
-## Current deployment note
+## Exporter configuration
 
-The endpoint is pinned 100% to healthy version 10. Version 8 is failed and must not receive traffic;
-version 9 remains the healthy rollback. Foundry's hosting package already registers the main Azure
-Monitor exporter, so do not add a second DI `UseAzureMonitor`/`UseAzureMonitorExporter`
-registration. Version 10 uses a separate `TracerProvider` that listens only to
-`FoundryHostedAgent.Tools`.
+Foundry's hosting package handles the main Azure Monitor exporter. The sample uses a separate
+`TracerProvider` that listens only to `FoundryHostedAgent.Tools`. Avoid adding a second host-wide
+Azure Monitor exporter. Host logging levels are configured in `appsettings.json`; the separate
+tool-span exporter does not export application log messages.
 
-Verified rows on November 10, 2026:
+Example validation results from a sample deployment:
 
 | Scenario | Trace ID | Evidence |
 |---|---|---|

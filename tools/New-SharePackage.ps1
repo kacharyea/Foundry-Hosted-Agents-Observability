@@ -6,7 +6,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $staging = Join-Path ([IO.Path]::GetTempPath()) "FoundryHostedAgentPoc-share-$([guid]::NewGuid().ToString('N'))"
-$excludedDirectories = @('.git', '.azure', '.vs', '.vscode', 'bin', 'obj', 'TestResults')
+$excludedDirectories = @('.git', '.azure', '.vs', '.vscode', 'bin', 'obj', 'TestResults',
+    'evidence', 'evaluation-results', '__pycache__', 'foundry-hosted-agent-poc')
 $excludedNames = @('.env', 'deployment.local.json')
 $excludedExtensions = @('.user', '.suo', '.pfx', '.pem', '.key')
 
@@ -19,6 +20,7 @@ try {
         $_.Name -notin $excludedNames -and
         $_.Extension -notin $excludedExtensions -and
         $_.Name -notlike '*.local.bicepparam' -and
+        $_.Name -notlike '*-share.zip' -and
         $_.Name -ne (Split-Path -Leaf $OutputPath)
     }
 

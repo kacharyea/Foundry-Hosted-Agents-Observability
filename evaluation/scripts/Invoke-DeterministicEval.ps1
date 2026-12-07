@@ -3,7 +3,7 @@
 Deterministic evaluation of a Hosted Agent against a labeled dataset (no LLM judge).
 
 .DESCRIPTION
-Implements the "hard gate" criteria from the evaluation workshop:
+Checks deterministic evaluation criteria:
   - Tool selection accuracy: the set of tools the agent called must equal expected_tools, plus any allowed_tools.
   - Required text (must_contain) and forbidden text (must_not_contain), case-insensitive.
 A row passes only when the response completed and every check passes. Rows that error out (for example a rate

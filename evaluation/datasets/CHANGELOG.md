@@ -2,6 +2,8 @@
 
 Never overwrite a submitted dataset. Add a new version folder and record why.
 
+The repository copies use descriptive provenance labels. This documentation cleanup did not change case IDs, queries, or deterministic assertions, and does not replace any dataset already uploaded to Foundry.
+
 ## v2 (current)
 
 Adds `rest_unavailable` to `must_not_contain` on every row that expects real REST data (12 rows): smoke-001, smoke-002, reg-004, reg-005, reg-007, reg-008, ch-001, ch-006, ch-007, ho-001, ho-002, ho-005.
